@@ -1,6 +1,9 @@
 import { DomainError } from "@/shared/domain/errors/domain-error";
 
 const OLDEST_PLAUSIBLE_BUILDING_YEAR = 1868; // 明治元年。国内不動産取引データの建築年の妥当な下限として扱う
+// 完成前に契約される新築（青田売り）は、国交省データで建築年に完成予定年が入る。
+// 実データでは基準年+2年まで確認できたため、余裕を持たせて+5年までを妥当とみなす。
+const MAX_PRESALE_YEARS_AHEAD = 5;
 
 export class InvalidBuildingYearError extends DomainError {
   readonly code = "INVALID_BUILDING_YEAR";
@@ -23,7 +26,7 @@ export class BuildingAge {
       if (
         !Number.isInteger(buildingYear) ||
         buildingYear < OLDEST_PLAUSIBLE_BUILDING_YEAR ||
-        buildingYear > asOf.getFullYear()
+        buildingYear > asOf.getFullYear() + MAX_PRESALE_YEARS_AHEAD
       ) {
         throw new InvalidBuildingYearError(buildingYear);
       }
@@ -33,7 +36,8 @@ export class BuildingAge {
 
   get years(): number | null {
     if (this.buildingYear === null) return null;
-    return this.asOf.getFullYear() - this.buildingYear;
+    // 未完成の物件は築0年として扱う（負の築年数は表示・統計の両方で意味を持たない）
+    return Math.max(0, this.asOf.getFullYear() - this.buildingYear);
   }
 
   get isUnknown(): boolean {

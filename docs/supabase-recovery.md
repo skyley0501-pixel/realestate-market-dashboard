@@ -59,6 +59,8 @@ export async function GET() {
 | `(ECIRCUITBREAKER) too many authentication failures, new connections are temporarily blocked` | 誤った接続情報での接続試行を繰り返し、一時的にブロックされている | 5〜10分待ってから再試行。慌てて何度も再試行するとブロック時間が延びるので注意 |
 | `password authentication failed for user "postgres"` | パスワードが違う（typo・コピペミスの可能性が高い） | 手順3へ。**手で組み立てず、ダッシュボードの接続文字列をそのままコピーする** |
 | `Invalid URL` | パスワードに`/` `@`等の特殊文字が入っていてURLが壊れている | 手順3の注記へ |
+| `P1000: Authentication failed` | 自動生成パスワードに記号が含まれ正しく解釈されない、または旧パスワードのまま | 英数字のみのパスワードで再発行する（2026-11の復旧で発生） |
+| `.env`を直したのに旧project refのまま | 別の場所（USBバックアップ等）の`.env`を編集している | `Get-Content <プロジェクト>\.env \| Select-String DIRECT_URL`で実際の値を確認する |
 | `The table "public.xxx" does not exist` | DBにスキーマが無い、またはマイグレーションが古い | 手順5へ |
 
 ### 3. 新しい接続文字列を取得する

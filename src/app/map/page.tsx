@@ -3,6 +3,7 @@ import { RegionDisasterHistoryMap } from "@/features/hazard/presentation/compone
 import { toDisasterHistoryDtos } from "@/features/hazard/presentation/mappers/area-hazard-info.mapper";
 import { HeatmapLegend } from "@/shared/ui/components/map/HeatmapLegend";
 import { MarketMap } from "@/shared/ui/components/map/MarketMap";
+import Link from "next/link";
 
 // DisasterHistoryは手動実行のバッチ・削除でのみ更新されるため、
 // ビルド時の静的生成に固定されないよう毎回DBから取得する
@@ -51,9 +52,9 @@ export default async function MapPage() {
               </div>
               <p className="mt-2 text-xs text-muted-foreground">
                 データ出典: 国土交通省「不動産情報ライブラリ」防災情報API。各エリアの詳細は
-                <a href="/areas" className="underline underline-offset-2 hover:text-foreground">
+                <Link href="/areas" className="underline underline-offset-2 hover:text-foreground">
                   エリアランキング
-                </a>
+                </Link>
                 から市区町村ページをご覧ください。
               </p>
             </section>

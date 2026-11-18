@@ -86,7 +86,7 @@ npm test
 npm run build
 ```
 
-単体テストは33ファイル・141件がすべて成功しています。結合テストは実際のSupabaseへ接続するため、環境変数を設定した上で`npm run test:integration`を実行します。
+単体テストは35ファイル・160件がすべて成功しています。結合テストは実際のSupabaseへ接続するため、環境変数を設定した上で`npm run test:integration`を実行します。
 
 本番ビルドに対するLighthouse監査（トップ・ダッシュボード・取引検索・AIチャット・AI価格予測の5ページ、デスクトップ・モバイル計測）では、Accessibility・Best Practices・SEOが全ページ100点です。Performanceはデスクトップ95〜100点、モバイルは56〜91点（地図とグラフを同時に読み込むダッシュボードが最も重い）でした。
 
@@ -99,6 +99,10 @@ npm run db:aggregate
 ```
 
 取得元: [国土交通省 不動産情報ライブラリ](https://www.reinfolib.mlit.go.jp/)
+
+`npm run db:seed -- --period 2026Q2`のように期間を指定すると、その期間の既存データを削除してから投入し直します（重複しません）。Supabaseの停止・再作成でDBに接続できなくなった場合は[復旧手順](./docs/supabase-recovery.md)を参照してください。
+
+`GET /api/transactions`は`limit`未指定時に50件を返します（上限100件、`offset`でページング）。
 
 ## 主なページ
 
