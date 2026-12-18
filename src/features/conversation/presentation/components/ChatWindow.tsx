@@ -12,6 +12,11 @@ interface ChatMessageView {
   content: string;
 }
 
+const DEFAULT_ERROR_MESSAGE = "チャットの送信に失敗しました。しばらくしてから再度お試しください。";
+
+// サーバーから届いた利用者向けメッセージをそのまま表示するためのエラー
+class ChatStreamError extends Error {}
+
 interface SseEvent {
   event: string;
   data: string;
@@ -67,6 +72,7 @@ export function ChatWindow() {
       let buffer = "";
       let assistantId: string | null = null;
       let assistantContent = "";
+      let completed = false;
 
       while (true) {
         const { done, value } = await reader.read();
@@ -91,13 +97,24 @@ export function ChatWindow() {
                 prev.map((m) => (m.id === currentId ? { ...m, content: assistantContent } : m)),
               );
             }
+          } else if (event === "done") {
+            completed = true;
           } else if (event === "error") {
-            throw new Error((JSON.parse(data) as { message: string }).message);
+            throw new ChatStreamError((JSON.parse(data) as { message: string }).message);
           }
         }
       }
-    } catch {
-      setErrorMessage("チャットの送信に失敗しました。しばらくしてから再度お試しください。");
+
+      // 完了合図もエラーも無いまま切断された場合（サーバー側の実行時間上限など）も失敗として扱う
+      if (!completed) {
+        throw new ChatStreamError(
+          assistantContent
+            ? "回答の途中で通信が切れました。しばらくしてから再度お試しください。"
+            : "AIから回答を受け取れませんでした。しばらくしてから再度お試しください。",
+        );
+      }
+    } catch (error) {
+      setErrorMessage(error instanceof ChatStreamError ? error.message : DEFAULT_ERROR_MESSAGE);
     } finally {
       setIsStreaming(false);
     }
@@ -117,7 +134,9 @@ export function ChatWindow() {
           ))
         )}
         {isStreaming && messages.at(-1)?.role !== "assistant" && (
-          <p className="text-xs text-muted-foreground">回答を生成中…</p>
+          <p role="status" className="text-xs text-muted-foreground">
+            回答を生成中…（混雑時は1〜2分ほどかかることがあります）
+          </p>
         )}
       </div>
 
