@@ -15,4 +15,5 @@ export const RELATED_INFO_LINKS = [
   { href: "/rates", label: "金利動向" },
   { href: "/condo-market", label: "マンション市場動向" },
   { href: "/reins-report", label: "首都圏中古住宅市場レポート" },
+  { href: "/glossary", label: "不動産用語集" },
 ] as const;
