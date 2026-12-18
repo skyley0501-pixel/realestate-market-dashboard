@@ -8,7 +8,6 @@ import { Money } from "@/shared/domain/value-objects/money";
 import { describe, expect, it, vi } from "vitest";
 import { ChatMessage } from "../../domain/entities/chat-message";
 import type { ChatRepository } from "../../domain/repositories/chat-repository";
-import type { NaturalLanguageQueryParser, SearchCondition } from "../../domain/services/natural-language-query-parser";
 import type { LlmChatMessage, LlmClient } from "../../infrastructure/llm-client";
 import { SendChatMessageUseCase } from "./send-chat-message.usecase";
 
@@ -53,19 +52,7 @@ function buildMockMunicipalityRepository(
   return {
     findByPrefectureCode: vi.fn(),
     findByName: vi.fn(),
-    ...overrides,
-  };
-}
-
-function buildMockParser(overrides: Partial<NaturalLanguageQueryParser> = {}): NaturalLanguageQueryParser {
-  return {
-    parse: vi.fn().mockResolvedValue({
-      municipalityName: null,
-      propertyType: null,
-      maxBuildingAgeYears: null,
-      minPriceYen: null,
-      maxPriceYen: null,
-    } satisfies SearchCondition),
+    findAll: vi.fn().mockResolvedValue([]),
     ...overrides,
   };
 }
@@ -100,7 +87,6 @@ describe("SendChatMessageUseCase", () => {
       llmClient,
       buildMockAreaRepository(),
       buildMockMunicipalityRepository(),
-      buildMockParser(),
     );
 
     const result = await useCase.execute({ sessionId: null, message: "こんにちは" });
@@ -127,7 +113,6 @@ describe("SendChatMessageUseCase", () => {
       llmClient,
       buildMockAreaRepository(),
       buildMockMunicipalityRepository(),
-      buildMockParser(),
     );
 
     await useCase.execute({ sessionId: "existing-session", message: "続きです" });
@@ -158,24 +143,12 @@ describe("SendChatMessageUseCase", () => {
       findLatestSnapshotByCode: vi.fn().mockResolvedValue(buildSnapshot()),
     });
     const municipalityRepository = buildMockMunicipalityRepository({
-      findByName: vi.fn().mockResolvedValue({ code: "13113", name: "渋谷区" }),
+      findAll: vi.fn().mockResolvedValue([
+        { code: "13104", name: "新宿区" },
+        { code: "13113", name: "渋谷区" },
+      ]),
     });
-    const parser = buildMockParser({
-      parse: vi.fn().mockResolvedValue({
-        municipalityName: "渋谷区",
-        propertyType: null,
-        maxBuildingAgeYears: null,
-        minPriceYen: null,
-        maxPriceYen: null,
-      } satisfies SearchCondition),
-    });
-    const useCase = new SendChatMessageUseCase(
-      chatRepository,
-      llmClient,
-      areaRepository,
-      municipalityRepository,
-      parser,
-    );
+    const useCase = new SendChatMessageUseCase(chatRepository, llmClient, areaRepository, municipalityRepository);
 
     const result = await useCase.execute({ sessionId: "s1", message: "渋谷区の相場を教えて" });
     result.match(
@@ -187,6 +160,8 @@ describe("SendChatMessageUseCase", () => {
       },
     );
 
+    expect(areaRepository.findLatestSnapshotByCode).toHaveBeenCalledWith("13113");
+    expect(llmClient.completeStructured).not.toHaveBeenCalled();
     expect(capturedMessages[0].content).toContain("エリア: 東京都渋谷区");
     expect(capturedMessages[0].content).toContain("渋谷区の相場を教えて");
   });
@@ -199,7 +174,6 @@ describe("SendChatMessageUseCase", () => {
       llmClient,
       buildMockAreaRepository(),
       buildMockMunicipalityRepository(),
-      buildMockParser(),
     );
 
     const result = await useCase.execute({ sessionId: null, message: "こんにちは" });
@@ -226,7 +200,6 @@ describe("SendChatMessageUseCase", () => {
       buildMockLlmClient(),
       buildMockAreaRepository(),
       buildMockMunicipalityRepository(),
-      buildMockParser(),
     );
 
     const result = await useCase.execute({ sessionId: null, message: "こんにちは" });

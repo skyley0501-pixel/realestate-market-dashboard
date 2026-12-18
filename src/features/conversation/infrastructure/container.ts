@@ -38,11 +38,5 @@ export const conversationContainer = {
   getParseNaturalLanguageSearchUseCase: () =>
     new ParseNaturalLanguageSearchUseCase(new LlmNaturalLanguageQueryParser(createLlmClient()), municipalityRepository),
   getSendChatMessageUseCase: () =>
-    new SendChatMessageUseCase(
-      chatRepository,
-      createLlmClient(),
-      areaRepository,
-      municipalityRepository,
-      new LlmNaturalLanguageQueryParser(createLlmClient()),
-    ),
+    new SendChatMessageUseCase(chatRepository, createLlmClient(), areaRepository, municipalityRepository),
 };

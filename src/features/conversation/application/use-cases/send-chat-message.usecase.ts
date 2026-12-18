@@ -5,7 +5,7 @@ import { Result } from "@/shared/application/result";
 import { ChatMessage } from "../../domain/entities/chat-message";
 import { ChatSession } from "../../domain/entities/chat-session";
 import type { ChatRepository } from "../../domain/repositories/chat-repository";
-import type { NaturalLanguageQueryParser } from "../../domain/services/natural-language-query-parser";
+import { findMentionedMunicipality } from "../../domain/services/municipality-mention-matcher";
 import type { LlmChatMessage, LlmClient } from "../../infrastructure/llm-client";
 
 export interface SendChatMessageInput {
@@ -26,7 +26,6 @@ export class SendChatMessageUseCase {
     private readonly llmClient: LlmClient,
     private readonly areaRepository: AreaRepository,
     private readonly municipalityRepository: MunicipalityRepository,
-    private readonly naturalLanguageQueryParser: NaturalLanguageQueryParser,
   ) {}
 
   async execute(input: SendChatMessageInput): Promise<Result<SendChatMessageOutput, ApplicationError>> {
@@ -69,12 +68,11 @@ export class SendChatMessageUseCase {
   }
 
   // ユーザーメッセージから言及エリアを抽出し、統計データをコンテキスト文字列として組み立てる（RAG的処理）。
-  // 該当エリアが特定できない場合はnull（コンテキスト無しでLLMに回答させる）
+  // 該当エリアが特定できない場合はnull（コンテキスト無しでLLMに回答させる）。
+  // 以前はエリア名の抽出もLLMに任せていたが、Gemini無料枠は1回の呼び出しに数十秒かかることがあり
+  // 回答までの待ち時間が倍になっていたため、市区町村マスタとの文字列照合に置き換えた。
   private async buildAreaContext(message: string): Promise<string | null> {
-    const condition = await this.naturalLanguageQueryParser.parse(message);
-    if (!condition.municipalityName) return null;
-
-    const municipality = await this.municipalityRepository.findByName(condition.municipalityName);
+    const municipality = findMentionedMunicipality(message, await this.municipalityRepository.findAll());
     if (!municipality) return null;
 
     const snapshot = await this.areaRepository.findLatestSnapshotByCode(municipality.code);

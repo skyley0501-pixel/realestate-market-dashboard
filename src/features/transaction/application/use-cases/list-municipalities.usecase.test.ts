@@ -6,6 +6,7 @@ function buildMockRepository(overrides: Partial<MunicipalityRepository> = {}): M
   return {
     findByPrefectureCode: vi.fn(),
     findByName: vi.fn(),
+    findAll: vi.fn(),
     ...overrides,
   };
 }

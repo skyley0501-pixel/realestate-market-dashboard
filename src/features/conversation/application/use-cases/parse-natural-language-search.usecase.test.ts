@@ -16,6 +16,7 @@ function buildMockMunicipalityRepository(
   return {
     findByPrefectureCode: vi.fn(),
     findByName: vi.fn(),
+    findAll: vi.fn().mockResolvedValue([]),
     ...overrides,
   };
 }

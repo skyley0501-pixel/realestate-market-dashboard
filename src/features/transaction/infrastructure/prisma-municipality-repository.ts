@@ -12,6 +12,10 @@ export class PrismaMunicipalityRepository implements MunicipalityRepository {
     });
   }
 
+  async findAll(): Promise<MunicipalityOption[]> {
+    return this.prisma.municipality.findMany({ orderBy: { code: "asc" }, select: { code: true, name: true } });
+  }
+
   async findByName(name: string): Promise<MunicipalityOption | null> {
     return this.prisma.municipality.findFirst({
       where: { name },

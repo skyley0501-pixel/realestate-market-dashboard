@@ -564,7 +564,7 @@ sequenceDiagram
     RQ-->>Client: レポート表示
 ```
 
-### 12.2 AIチャットでの自然言語検索
+### 12.2 AIチャットでのエリア統計を踏まえた回答
 
 ```mermaid
 sequenceDiagram
@@ -572,23 +572,25 @@ sequenceDiagram
     participant Chat as ChatWindow(Client)
     participant API as /api/ai/chat (Route Handler)
     participant UC as SendChatMessageUseCase
-    participant Parser as NaturalLanguageQueryParser
+    participant Muni as MunicipalityRepository
+    participant Area as AreaRepository
     participant Llm as LlmClient(Gemini)
-    participant TxUC as SearchTransactionsUseCase
 
-    U->>Chat: 「渋谷区で築10年以内5000万円台」と入力
+    U->>Chat: 「渋谷区の相場を教えて」と入力
     Chat->>API: POST /api/ai/chat (SSE)
     API->>UC: execute(message)
-    UC->>Parser: parse(message)
-    Parser->>Llm: completeStructured(prompt, SearchConditionSchema)
-    Llm-->>Parser: 検索条件JSON
-    Parser-->>UC: SearchCondition
-    UC->>TxUC: execute(condition)
-    TxUC-->>UC: 該当取引一覧
-    UC-->>API: レスポンス（ストリーミング）
-    API-->>Chat: SSEトークン逐次送信
-    Chat-->>U: 回答テキスト＋該当物件カード表示
+    UC->>Muni: findAll()
+    Muni-->>UC: 市区町村マスタ
+    Note over UC: findMentionedMunicipalityで<br/>文中の市区町村名を文字列照合
+    UC->>Area: findLatestSnapshotByCode(code)
+    Area-->>UC: 最新のエリア統計
+    UC->>Llm: streamChat(統計コンテキスト＋会話履歴)
+    Llm-->>API: トークン（120秒の締め切り付き）
+    API-->>Chat: SSEトークン逐次送信（超過時はerrorイベント）
+    Chat-->>U: 回答テキスト表示
 ```
+
+- エリア名の抽出は当初LLM（`NaturalLanguageQueryParser`）で行っていたが、Gemini無料枠は1回の呼び出しに数十秒かかることがあり、回答までにLLMを2回待つ構成では関数の実行時間上限で無言のまま切断されることがあった。そのためチャットでは市区町村マスタとの文字列照合に置き換え、LLM呼び出しを回答生成の1回に減らした（取引検索の自然言語検索は引き続きLLMで条件を抽出する）。
 
 ---
 
