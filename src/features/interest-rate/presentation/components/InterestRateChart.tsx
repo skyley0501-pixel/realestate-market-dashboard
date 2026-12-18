@@ -3,6 +3,7 @@
 import { CategoryScale, Chart as ChartJS, Legend, LinearScale, LineElement, PointElement, Tooltip } from "chart.js";
 import { Line } from "react-chartjs-2";
 import { chartTooltipStyle, useChartTheme } from "@/shared/ui/lib/chart-theme";
+import { buildInterestRateChartSeries } from "../mappers/interest-rate-chart-series";
 import type { InterestRateTrendDto } from "../mappers/interest-rate-trend.mapper";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend);
@@ -18,14 +19,7 @@ export interface InterestRateChartProps {
 export function InterestRateChart({ trend }: InterestRateChartProps) {
   const theme = useChartTheme();
 
-  const labels = trend.jgbYields.map((y) => y.date);
-
-  // 政策金利は金融政策決定会合ごとの改定日のみのデータのため、国債の日付軸に対して
-  // 「その日時点で最後に適用されていた値」を前方補間し、階段状のグラフとして描画する
-  const policyRateSeries = labels.map((date) => {
-    const applicable = trend.policyRates.filter((p) => p.effectiveDate <= date);
-    return applicable.length > 0 ? applicable[applicable.length - 1].ratePercent : null;
-  });
+  const { labels, jgbYieldSeries, policyRateSeries } = buildInterestRateChartSeries(trend.jgbYields, trend.policyRates);
 
   return (
     // aspectRatioに任せると狭い画面幅では高さが極端に小さくなり潰れて見えるため、
@@ -37,7 +31,8 @@ export function InterestRateChart({ trend }: InterestRateChartProps) {
           datasets: [
             {
               label: "国債10年利回り（%）",
-              data: trend.jgbYields.map((y) => y.tenYearRate),
+              data: jgbYieldSeries,
+              spanGaps: true,
               borderColor: theme.line,
               backgroundColor: theme.line,
               borderWidth: 2,
