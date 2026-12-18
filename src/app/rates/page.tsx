@@ -46,6 +46,17 @@ export default async function RatesPage() {
                         {dto.latestPolicyRate.effectiveDate}適用{dto.latestPolicyRate.note ? `（${dto.latestPolicyRate.note}）` : ""}
                       </p>
                     )}
+                    {dto.latestPolicyRate?.sourceUrl && (
+                      <a
+                        href={dto.latestPolicyRate.sourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 inline-block text-xs text-primary underline underline-offset-2 hover:no-underline"
+                      >
+                        日本銀行の公表文書（PDF）
+                        <span className="sr-only">（新しいタブで開きます）</span>
+                      </a>
+                    )}
                   </CardContent>
                 </Card>
               </div>

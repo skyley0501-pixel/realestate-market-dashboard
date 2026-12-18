@@ -164,6 +164,7 @@ model PolicyRate {
   effectiveDate DateTime @map("effective_date") @db.Date // この金利が適用され始めた日
   ratePercent   Float    @map("rate_percent")
   note          String? // 例: "2026年9月 金融政策決定会合"
+  sourceUrl     String?  @map("source_url") // 日銀の公表文書（金融市場調節方針の変更について）
   createdAt     DateTime @default(now()) @map("created_at")
 
   @@unique([effectiveDate])

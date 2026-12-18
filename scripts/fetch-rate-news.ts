@@ -15,7 +15,8 @@ const BOJ_RSS_URL = "https://www.boj.or.jp/rss/whatsnew.xml";
 const FRB_RSS_URL = "https://www.federalreserve.gov/feeds/press_monetary.xml";
 
 // 日銀の新着情報RSSは統計データの公表通知等ノイズが多いため、金融政策関連のタイトルのみ抽出する
-const BOJ_KEYWORD_PATTERN = /金融政策決定会合|金融政策運営|政策金利/;
+// 利上げ時の公表文書は「金融市場調節方針の変更について」という題名で、会合名を含まない
+const BOJ_KEYWORD_PATTERN = /金融政策決定会合|金融政策運営|政策金利|金融市場調節方針/;
 
 interface RssItem {
   title?: string;

@@ -1,8 +1,17 @@
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { PolicyRate as PolicyRateRow, PrismaClient } from "@/generated/prisma/client";
 import { JgbYield } from "../domain/entities/jgb-yield";
 import { PolicyRate } from "../domain/entities/policy-rate";
 import { RateNews, type RateNewsSource } from "../domain/entities/rate-news";
 import type { InterestRateRepository } from "../domain/repositories/interest-rate-repository";
+
+function toPolicyRate(row: PolicyRateRow): PolicyRate {
+  return PolicyRate.create({
+    effectiveDate: row.effectiveDate,
+    ratePercent: row.ratePercent,
+    note: row.note,
+    sourceUrl: row.sourceUrl,
+  });
+}
 
 export class PrismaInterestRateRepository implements InterestRateRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -22,14 +31,12 @@ export class PrismaInterestRateRepository implements InterestRateRepository {
 
   async findPolicyRateHistory(): Promise<PolicyRate[]> {
     const rows = await this.prisma.policyRate.findMany({ orderBy: { effectiveDate: "asc" } });
-    return rows.map((row) =>
-      PolicyRate.create({ effectiveDate: row.effectiveDate, ratePercent: row.ratePercent, note: row.note }),
-    );
+    return rows.map(toPolicyRate);
   }
 
   async findLatestPolicyRate(): Promise<PolicyRate | null> {
     const row = await this.prisma.policyRate.findFirst({ orderBy: { effectiveDate: "desc" } });
-    return row ? PolicyRate.create({ effectiveDate: row.effectiveDate, ratePercent: row.ratePercent, note: row.note }) : null;
+    return row ? toPolicyRate(row) : null;
   }
 
   async findLatestRateNews(limit: number): Promise<RateNews[]> {

@@ -12,6 +12,7 @@ export interface PolicyRateDto {
   effectiveDate: string; // YYYY-MM-DD
   ratePercent: number;
   note: string | null;
+  sourceUrl: string | null;
 }
 
 export interface RateNewsDto {
@@ -38,7 +39,7 @@ function toJgbYieldDto(yield_: JgbYield): JgbYieldDto {
 }
 
 function toPolicyRateDto(rate: PolicyRate): PolicyRateDto {
-  return { effectiveDate: toDateOnly(rate.effectiveDate), ratePercent: rate.ratePercent, note: rate.note };
+  return { effectiveDate: toDateOnly(rate.effectiveDate), ratePercent: rate.ratePercent, note: rate.note, sourceUrl: rate.sourceUrl };
 }
 
 function toRateNewsDto(news: RateNews): RateNewsDto {

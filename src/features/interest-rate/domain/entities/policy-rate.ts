@@ -2,6 +2,7 @@ export interface PolicyRateProps {
   effectiveDate: Date; // この金利が適用され始めた日
   ratePercent: number;
   note: string | null; // 例: "2026年9月 金融政策決定会合"
+  sourceUrl: string | null; // 日銀の公表文書URL
 }
 
 // 日銀の政策金利（無担保コールレート翌日物の誘導目標水準）を表すEntity。
@@ -23,5 +24,9 @@ export class PolicyRate {
 
   get note(): string | null {
     return this.props.note;
+  }
+
+  get sourceUrl(): string | null {
+    return this.props.sourceUrl;
   }
 }
