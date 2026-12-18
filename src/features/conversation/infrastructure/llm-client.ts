@@ -1,4 +1,4 @@
-import { GoogleGenAI } from "@google/genai";
+import { ApiError, GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 
 export interface LlmChatMessage {
@@ -10,6 +10,21 @@ export interface LlmChatMessage {
 export interface LlmClient {
   completeStructured<T>(prompt: string, schema: z.ZodSchema<T>): Promise<T>;
   streamChat(messages: LlmChatMessage[]): AsyncIterable<string>;
+}
+
+// 無料枠の利用上限（1分・1日あたりの回数）に達した。プロバイダ固有のエラー型を上位層に漏らさないため、
+// 呼び出し側（Route Handler等）はこの型で判定して利用者向けの案内を出し分ける
+export class LlmQuotaExceededError extends Error {
+  constructor(cause: unknown) {
+    super("LLM APIの利用上限に達しました。", { cause });
+    this.name = "LlmQuotaExceededError";
+  }
+}
+
+// Gemini APIは上限超過時にHTTP 429（RESOURCE_EXHAUSTED）を返す。それ以外のエラーはそのまま返す
+export function translateGeminiError(error: unknown): unknown {
+  if (error instanceof ApiError && error.status === 429) return new LlmQuotaExceededError(error);
+  return error;
 }
 
 // 2026年8月時点でGemini APIの無料枠（Google AI Studio、カード登録不要）はFlash/Flash-Lite系モデルのみ。
@@ -34,14 +49,18 @@ export class GeminiLlmClient implements LlmClient {
   }
 
   async completeStructured<T>(prompt: string, schema: z.ZodSchema<T>): Promise<T> {
-    const response = await this.client.models.generateContent({
-      model: this.model,
-      contents: prompt,
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: z.toJSONSchema(schema),
-      },
-    });
+    const response = await this.client.models
+      .generateContent({
+        model: this.model,
+        contents: prompt,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: z.toJSONSchema(schema),
+        },
+      })
+      .catch((error: unknown) => {
+        throw translateGeminiError(error);
+      });
 
     const text = response.text;
     if (!text) {
@@ -56,15 +75,19 @@ export class GeminiLlmClient implements LlmClient {
       parts: [{ text: message.content }],
     }));
 
-    const stream = await this.client.models.generateContentStream({
-      model: this.model,
-      contents,
-    });
+    try {
+      const stream = await this.client.models.generateContentStream({
+        model: this.model,
+        contents,
+      });
 
-    for await (const chunk of stream) {
-      if (chunk.text) {
-        yield chunk.text;
+      for await (const chunk of stream) {
+        if (chunk.text) {
+          yield chunk.text;
+        }
       }
+    } catch (error) {
+      throw translateGeminiError(error);
     }
   }
 }
