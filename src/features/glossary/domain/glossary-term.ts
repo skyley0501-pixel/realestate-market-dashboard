@@ -3,8 +3,8 @@ export interface GlossaryLink {
   href: string;
 }
 
-// 用語集の1項目。漫画『正直不動産』で取り上げられたテーマを、作品の画像・セリフは使わず
-// 公的資料（法令・国土交通省）を根拠に独自の文章で解説する。
+// 用語集の1項目。漫画『正直不動産』をきっかけに学んだ不動産用語を、作品の画像・セリフは使わず
+// 公的資料（法令・官公庁・公的機関）を根拠に独自の文章で解説する。
 export interface GlossaryTerm {
   slug: string; // URL用の英字ID
   term: string;
@@ -17,4 +17,11 @@ export interface GlossaryTerm {
   mangaVolumes: number[]; // 『正直不動産』で登場する巻（未記入なら空）
   relatedPages: GlossaryLink[]; // REMDA内の関連データ
   sources: GlossaryLink[]; // 根拠とした公的資料
+}
+
+export interface GlossaryCategory {
+  id: string; // 一覧ページ内のリンク先（アンカー）に使う英字ID
+  label: string;
+  description: string;
+  terms: GlossaryTerm[];
 }
